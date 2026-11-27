@@ -1,92 +1,125 @@
 @extends('layouts.portal')
 
-@section('title', 'Konfirmasi kunjungan')
-@section('section', 'Konfirmasi kunjungan')
+@section('title', 'Konfirmasi Kunjungan')
+@section('section', 'Konfirmasi Kunjungan')
 
 @section('content')
-    <section class="page-heading">
-        <div>
-            <span class="eyebrow">RUANG PETUGAS</span>
-            <h1>Konfirmasi kunjungan</h1>
-            <p>Tinjau permohonan pasien dan konfirmasikan kunjungan yang dapat dilayani.</p>
-        </div>
-    </section>
 
-    <div class="alert alert-info" role="note">
-        <strong>Periksa jadwal operasional</strong>
-        <span>Konfirmasi di portal ini mencatat persetujuan petugas, tetapi tidak tersambung dengan jadwal atau sistem antrean rumah sakit.</span>
+<section class="page-heading">
+    <div>
+        <span class="eyebrow">Ruang Petugas</span>
+        <h1>Konfirmasi kunjungan pasien</h1>
+        <p>Tinjau permohonan yang masuk dan konfirmasikan kunjungan yang dapat dilayani.</p>
+    </div>
+</section>
+
+<div class="alert alert-warning" role="note">
+    <span class="alert-icon"><svg><use href="#ic-warn"/></svg></span>
+    <div class="alert-body">
+        <strong>Periksa jadwal operasional terlebih dahulu</strong>
+        Konfirmasi di portal ini mencatat persetujuan petugas, tetapi belum tersambung dengan jadwal atau sistem antrean operasional rumah sakit.
+    </div>
+</div>
+
+<div class="card">
+    <div class="section-row" style="padding:20px 24px 0">
+        <div>
+            <span class="section-label">Permohonan Pasien</span>
+            <h2 class="section-title">Daftar kunjungan masuk</h2>
+            <p class="section-desc">Permohonan menunggu konfirmasi ditampilkan lebih dahulu.</p>
+        </div>
     </div>
 
-    <section class="data-panel">
-        <div class="section-heading">
-            <div>
-                <span class="eyebrow">PERMOHONAN PASIEN</span>
-                <h2>Daftar kunjungan</h2>
-                <p>Permohonan yang menunggu konfirmasi ditampilkan lebih dahulu.</p>
-            </div>
+    @if ($appointments->isEmpty())
+        <div class="empty-state">
+            <div class="empty-icon"><svg><use href="#ic-calendar"/></svg></div>
+            <h3>Belum ada permohonan kunjungan</h3>
+            <p>Permohonan pasien yang masuk akan tampil di sini secara otomatis.</p>
+        </div>
+    @else
+        <div class="table-wrap" style="margin-top:16px">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Kode / Pasien</th>
+                        <th>Layanan / Poli</th>
+                        <th>Jadwal</th>
+                        <th>Dokter Pilihan</th>
+                        <th>Pembayaran</th>
+                        <th>Status</th>
+                        <th>Tindakan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($appointments as $appt)
+                    <tr>
+                        <td>
+                            <span class="code-cell">{{ $appt->appointment_code }}</span>
+                            <div class="td-label" style="margin-top:4px">{{ $appt->patient_name }}</div>
+                            <div class="td-label">{{ $appt->phone }}</div>
+                            @if ($appt->user)
+                                <div class="td-label">{{ $appt->user->email }}</div>
+                            @endif
+                        </td>
+                        <td>
+                            <strong style="font-size:13px;color:var(--slate-800)">
+                                {{ ['appointment' => 'Janji temu', 'queue' => 'Antrean', 'consultation' => 'Konsultasi', 'bpjs' => 'BPJS'][$appt->service_type] ?? 'Kunjungan' }}
+                            </strong>
+                            <div class="td-label">{{ ucfirst(str_replace('-', ' ', $appt->specialty)) }}</div>
+                        </td>
+                        <td>
+                            <strong style="font-size:13px">{{ $appt->visit_date->format('d M Y') }}</strong>
+                            <div class="td-label">{{ $appt->time_slot }}</div>
+                        </td>
+                        <td>
+                            <span style="font-size:13px;color:var(--slate-{{ $appt->doctor ? '700' : '400' }})">
+                                {{ $appt->doctor ?: 'Tidak ditentukan' }}
+                            </span>
+                        </td>
+                        <td>
+                            <span style="font-size:12px;text-transform:capitalize">
+                                {{ ['umum' => 'Umum/Mandiri', 'bpjs' => 'BPJS Kesehatan', 'asuransi' => 'Asuransi Swasta'][$appt->insurance] ?? $appt->insurance }}
+                            </span>
+                            @if ($appt->bpjs_number)
+                                <div class="td-label">No. {{ $appt->bpjs_number }}</div>
+                            @endif
+                        </td>
+                        <td>
+                            @if ($appt->status === 'menunggu_konfirmasi')
+                                <span class="badge badge-pending">Menunggu konfirmasi</span>
+                            @else
+                                <span class="badge badge-confirmed">Dikonfirmasi</span>
+                                @if ($appt->confirmedBy)
+                                    <div class="td-label">oleh {{ $appt->confirmedBy->name }}</div>
+                                    @if ($appt->confirmed_at)
+                                        <div class="td-label">{{ $appt->confirmed_at->format('d M Y, H:i') }}</div>
+                                    @endif
+                                @endif
+                            @endif
+                        </td>
+                        <td>
+                            @if ($appt->status === 'menunggu_konfirmasi')
+                                <form method="POST" action="{{ route('admin.appointments.confirm', $appt) }}">
+                                    @csrf
+                                    <button class="btn btn-primary btn-sm" type="submit">
+                                        <svg><use href="#ic-check"/></svg>
+                                        Konfirmasi
+                                    </button>
+                                </form>
+                            @else
+                                <span class="badge badge-confirmed" style="font-size:11px">Sudah diproses</span>
+                            @endif
+                        </td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
         </div>
 
-        @if ($appointments->isEmpty())
-            <div class="empty-state">
-                <span class="empty-icon">▦</span>
-                <strong>Belum ada permohonan kunjungan</strong>
-                <p>Permohonan pasien akan tampil di bagian ini.</p>
-            </div>
-        @else
-            <div class="table-wrap">
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>KODE / PASIEN</th>
-                            <th>LAYANAN / POLI</th>
-                            <th>JADWAL</th>
-                            <th>DOKTER PILIHAN</th>
-                            <th>STATUS</th>
-                            <th>TINDAKAN</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($appointments as $appointment)
-                            <tr>
-                                <td>
-                                    <strong class="code-cell">{{ $appointment->appointment_code }}</strong><br>
-                                    {{ $appointment->patient_name }}<br>
-                                    {{ $appointment->phone }}
-                                    @if ($appointment->user)
-                                        <br>{{ $appointment->user->email }}
-                                    @endif
-                                </td>
-                                <td>
-                                    {{ ['appointment' => 'Janji temu', 'queue' => 'Antrean', 'consultation' => 'Konsultasi', 'bpjs' => 'BPJS'][$appointment->service_type] ?? 'Kunjungan' }}<br>
-                                    {{ $appointment->specialty }}
-                                </td>
-                                <td>{{ $appointment->visit_date->format('d M Y') }}<br>{{ $appointment->time_slot }}</td>
-                                <td>{{ $appointment->doctor ?: 'Tidak ditentukan' }}</td>
-                                <td>
-                                    <span class="status-badge">{{ $appointment->status === 'menunggu_konfirmasi' ? 'Menunggu konfirmasi' : 'Dikonfirmasi' }}</span>
-                                    @if ($appointment->confirmedBy)
-                                        <br>oleh {{ $appointment->confirmedBy->name }}
-                                        @if ($appointment->confirmed_at)
-                                            <br>{{ $appointment->confirmed_at->format('d M Y H:i') }}
-                                        @endif
-                                    @endif
-                                </td>
-                                <td>
-                                    @if ($appointment->status === 'menunggu_konfirmasi')
-                                        <form method="POST" action="{{ route('admin.appointments.confirm', $appointment) }}">
-                                            @csrf
-                                            <button class="button button-primary" type="submit">Konfirmasi</button>
-                                        </form>
-                                    @else
-                                        <span>Sudah diproses</span>
-                                    @endif
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+        <div class="pagination-wrap">
             {{ $appointments->links() }}
-        @endif
-    </section>
+        </div>
+    @endif
+</div>
+
 @endsection

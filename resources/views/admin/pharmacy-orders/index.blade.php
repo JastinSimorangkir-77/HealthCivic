@@ -1,98 +1,124 @@
 @extends('layouts.portal')
 
-@section('title', 'Konfirmasi pesanan farmasi')
-@section('section', 'Pesanan farmasi')
+@section('title', 'Konfirmasi Pesanan Farmasi')
+@section('section', 'Pesanan Farmasi')
 
 @section('content')
-    <section class="page-heading">
-        <div>
-            <span class="eyebrow">RUANG FARMASI</span>
-            <h1>Konfirmasi pesanan obat</h1>
-            <p>Tinjau permohonan produk dan peralatan mandiri yang diajukan pasien.</p>
-        </div>
-    </section>
 
-    <div class="alert alert-info" role="note">
+<section class="page-heading">
+    <div>
+        <span class="eyebrow">Ruang Farmasi</span>
+        <h1>Konfirmasi pesanan obat</h1>
+        <p>Tinjau permohonan produk mandiri yang diajukan pasien dan konfirmasikan pesanan yang tersedia.</p>
+    </div>
+</section>
+
+<div class="alert alert-warning" role="note">
+    <span class="alert-icon"><svg><use href="#ic-warn"/></svg></span>
+    <div class="alert-body">
         <strong>Verifikasi sebelum diproses</strong>
-        <span>Stok, harga, resep, pembayaran, dan pengantaran belum terhubung. Pastikan ketersediaan dan kesesuaian produk secara langsung sebelum menghubungi pasien.</span>
+        Stok, harga, resep, pembayaran, dan pengantaran belum terhubung ke sistem. Pastikan ketersediaan dan kesesuaian produk secara langsung sebelum menghubungi pasien.
+    </div>
+</div>
+
+<div class="card">
+    <div class="section-row" style="padding:20px 24px 0">
+        <div>
+            <span class="section-label">Permohonan Pasien</span>
+            <h2 class="section-title">Daftar pesanan masuk</h2>
+            <p class="section-desc">Pesanan menunggu konfirmasi ditampilkan lebih dahulu.</p>
+        </div>
     </div>
 
-    <section class="data-panel">
-        <div class="section-heading">
-            <div>
-                <span class="eyebrow">PERMOHONAN PASIEN</span>
-                <h2>Daftar pesanan</h2>
-                <p>Pesanan yang menunggu konfirmasi ditampilkan lebih dahulu.</p>
-            </div>
+    @if ($orders->isEmpty())
+        <div class="empty-state">
+            <div class="empty-icon"><svg><use href="#ic-pill"/></svg></div>
+            <h3>Belum ada pesanan farmasi</h3>
+            <p>Permohonan produk mandiri dari pasien akan tampil di sini.</p>
+        </div>
+    @else
+        <div class="table-wrap" style="margin-top:16px">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Kode / Pasien</th>
+                        <th>Item Pesanan</th>
+                        <th>Metode Pemenuhan</th>
+                        <th>Estimasi Total</th>
+                        <th>Status</th>
+                        <th>Tindakan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($orders as $order)
+                    <tr>
+                        <td>
+                            <span class="code-cell">{{ $order->order_code }}</span>
+                            <div class="td-label" style="margin-top:4px">{{ $order->patient_name }}</div>
+                            <div class="td-label">{{ $order->phone }}</div>
+                            @if ($order->user)
+                                <div class="td-label">{{ $order->user->email }}</div>
+                            @endif
+                        </td>
+                        <td>
+                            @foreach ($order->items as $item)
+                                <div style="font-size:12px;color:var(--slate-700)">
+                                    {{ $item['name'] }}
+                                    <span style="color:var(--slate-500);font-weight:600"> × {{ $item['quantity'] }}</span>
+                                </div>
+                            @endforeach
+                        </td>
+                        <td>
+                            <strong style="font-size:13px">
+                                {{ $order->fulfillment === 'pickup' ? 'Ambil di farmasi' : 'Pengantaran' }}
+                            </strong>
+                            @if ($order->delivery_address)
+                                <div class="td-label" style="max-width:200px;white-space:normal;line-height:1.4">
+                                    {{ $order->delivery_address }}
+                                </div>
+                            @endif
+                        </td>
+                        <td>
+                            <strong style="font-size:14px;color:var(--slate-800)">
+                                Rp{{ number_format($order->total, 0, ',', '.') }}
+                            </strong>
+                        </td>
+                        <td>
+                            @if ($order->status === 'menunggu_konfirmasi')
+                                <span class="badge badge-pending">Menunggu konfirmasi</span>
+                            @else
+                                <span class="badge badge-confirmed">Dikonfirmasi</span>
+                                @if ($order->confirmedBy)
+                                    <div class="td-label">oleh {{ $order->confirmedBy->name }}</div>
+                                    @if ($order->confirmed_at)
+                                        <div class="td-label">{{ $order->confirmed_at->format('d M Y, H:i') }}</div>
+                                    @endif
+                                @endif
+                            @endif
+                        </td>
+                        <td>
+                            @if ($order->status === 'menunggu_konfirmasi')
+                                <form method="POST" action="{{ route('admin.pharmacy-orders.confirm', $order) }}">
+                                    @csrf
+                                    <button class="btn btn-primary btn-sm" type="submit">
+                                        <svg><use href="#ic-check"/></svg>
+                                        Konfirmasi
+                                    </button>
+                                </form>
+                            @else
+                                <span class="badge badge-confirmed" style="font-size:11px">Sudah diproses</span>
+                            @endif
+                        </td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
         </div>
 
-        @if ($orders->isEmpty())
-            <div class="empty-state">
-                <span class="empty-icon">＋</span>
-                <strong>Belum ada pesanan farmasi</strong>
-                <p>Pesanan mandiri dari pasien akan tampil di bagian ini.</p>
-            </div>
-        @else
-            <div class="table-wrap">
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>KODE / PASIEN</th>
-                            <th>ITEM PESANAN</th>
-                            <th>PEMENUHAN</th>
-                            <th>ESTIMASI TOTAL</th>
-                            <th>STATUS</th>
-                            <th>TINDAKAN</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($orders as $order)
-                            <tr>
-                                <td>
-                                    <strong class="code-cell">{{ $order->order_code }}</strong><br>
-                                    {{ $order->patient_name }}<br>
-                                    {{ $order->phone }}
-                                    @if ($order->user)
-                                        <br>{{ $order->user->email }}
-                                    @endif
-                                </td>
-                                <td>
-                                    @foreach ($order->items as $item)
-                                        {{ $item['name'] }} × {{ $item['quantity'] }}<br>
-                                    @endforeach
-                                </td>
-                                <td>
-                                    {{ $order->fulfillment === 'pickup' ? 'Ambil di farmasi' : 'Pengantaran' }}
-                                    @if ($order->delivery_address)
-                                        <br>{{ $order->delivery_address }}
-                                    @endif
-                                </td>
-                                <td>Rp{{ number_format($order->total, 0, ',', '.') }}</td>
-                                <td>
-                                    <span class="status-badge">{{ $order->status === 'menunggu_konfirmasi' ? 'Menunggu konfirmasi' : 'Dikonfirmasi' }}</span>
-                                    @if ($order->confirmedBy)
-                                        <br>oleh {{ $order->confirmedBy->name }}
-                                        @if ($order->confirmed_at)
-                                            <br>{{ $order->confirmed_at->format('d M Y H:i') }}
-                                        @endif
-                                    @endif
-                                </td>
-                                <td>
-                                    @if ($order->status === 'menunggu_konfirmasi')
-                                        <form method="POST" action="{{ route('admin.pharmacy-orders.confirm', $order) }}">
-                                            @csrf
-                                            <button class="button button-primary" type="submit">Konfirmasi</button>
-                                        </form>
-                                    @else
-                                        <span>Sudah diproses</span>
-                                    @endif
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+        <div class="pagination-wrap">
             {{ $orders->links() }}
-        @endif
-    </section>
+        </div>
+    @endif
+</div>
+
 @endsection

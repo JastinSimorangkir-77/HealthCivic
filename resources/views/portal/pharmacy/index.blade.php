@@ -1,29 +1,88 @@
 @extends('layouts.portal')
 
-@section('title', 'Farmasi')
+@section('title', 'Katalog Farmasi')
 @section('section', 'Farmasi')
 
 @section('content')
-    <section class="page-heading">
-        <div><span class="eyebrow">FARMASI RS SEHAT SENTOSA</span><h1>Katalog farmasi</h1><p>Pilih produk contoh untuk membuat permohonan pesanan. Ketersediaan dan harga perlu dikonfirmasi.</p></div>
-        <a class="button button-secondary" href="{{ route('home') }}">← Kembali ke ringkasan</a>
-    </section>
-    <div class="alert alert-info" role="note"><strong>Katalog demonstrasi</strong><span>Produk dan harga di bawah adalah contoh, bukan stok atau harga resmi, dan tidak dapat digunakan sebagai rekomendasi medis. Resep, pembayaran, dan pengantaran belum terintegrasi.</span></div>
 
-    <section class="form-panel">
-        <div class="form-panel-heading"><span class="form-panel-icon">＋</span><div><h2>Pilih produk</h2><p>Masukkan jumlah setiap produk, lalu lanjutkan untuk memeriksa permohonan.</p></div></div>
+<section class="page-heading">
+    <div>
+        <span class="eyebrow">Farmasi RS Sehat Sentosa</span>
+        <h1>Katalog farmasi</h1>
+        <p>Pilih produk dan isi jumlah yang Anda butuhkan. Ketersediaan dan harga dikonfirmasi petugas farmasi.</p>
+    </div>
+    <a class="btn btn-secondary" href="{{ route('home') }}">
+        <svg style="width:14px;height:14px;transform:rotate(180deg)"><use href="#ic-arrow"/></svg>
+        Kembali ke beranda
+    </a>
+</section>
+
+<div class="alert alert-info" role="note">
+    <span class="alert-icon"><svg><use href="#ic-info"/></svg></span>
+    <div class="alert-body">
+        <strong>Katalog demonstrasi</strong>
+        Produk dan harga berikut adalah contoh, bukan stok atau harga resmi. Tidak dapat digunakan sebagai rekomendasi medis. Resep, pembayaran, dan pengantaran belum terintegrasi.
+    </div>
+</div>
+
+<div class="form-card" style="max-width:100%">
+    <div class="form-card-header">
+        <div class="form-card-icon">
+            <svg><use href="#ic-pill"/></svg>
+        </div>
+        <div>
+            <div class="form-card-title">Pilih produk</div>
+            <p class="form-card-desc">Masukkan jumlah setiap produk (0 jika tidak diperlukan), lalu klik tombol tinjau keranjang.</p>
+        </div>
+    </div>
+
+    <div class="form-card-body">
         <form method="POST" action="{{ route('pharmacy.checkout') }}">
             @csrf
-            <div class="product-grid pharmacy-grid">
+
+            <div class="product-grid">
                 @foreach ($products as $sku => $product)
-                    <article class="product-card">
-                        <div class="product-art product-art-{{ $product['art'] }}"><span class="product-symbol">{{ $product['symbol'] }}</span><span class="product-art-label">{{ $product['art_label'] }}</span></div>
-                        <div class="product-details"><span class="product-category">{{ $product['category'] }}</span><h3>{{ $product['name'] }}</h3><p>{{ $product['description'] }}</p><div class="product-buy"><strong>Rp{{ number_format($product['price'], 0, ',', '.') }}</strong><label class="quantity-field">Jumlah<input type="number" name="items[{{ $sku }}]" value="{{ old('items.'.$sku, 0) }}" min="0" max="10" aria-label="Jumlah {{ $product['name'] }}"></label></div></div>
-                    </article>
+                <article class="product-card">
+                    <div class="product-visual product-visual-{{ $product['art'] }}">
+                        <div class="product-visual-icon">{{ $product['symbol'] }}</div>
+                    </div>
+                    <div class="product-info">
+                        <span class="product-category">{{ $product['category'] }}</span>
+                        <div class="product-name">{{ $product['name'] }}</div>
+                        <div class="product-desc">{{ $product['description'] }}</div>
+                        <div class="product-footer">
+                            <span class="product-price">Rp{{ number_format($product['price'], 0, ',', '.') }}</span>
+                            <div class="product-qty">
+                                <span class="product-qty-label">Jml:</span>
+                                <input
+                                    type="number"
+                                    name="items[{{ $sku }}]"
+                                    value="{{ old('items.'.$sku, 0) }}"
+                                    min="0"
+                                    max="10"
+                                    aria-label="Jumlah {{ $product['name'] }}"
+                                >
+                            </div>
+                        </div>
+                    </div>
+                </article>
                 @endforeach
             </div>
-            <div class="pharmacy-actions"><p>Pilih setidaknya satu produk. Maksimal 10 unit per produk.</p><button class="button button-primary" type="submit">Tinjau keranjang →</button></div>
+
+            <div class="form-actions" style="justify-content:space-between;margin-top:24px">
+                <p class="form-note">Pilih setidaknya 1 produk. Maksimal 10 unit per produk.</p>
+                <button class="btn btn-primary btn-lg" type="submit">
+                    Tinjau keranjang
+                    <svg><use href="#ic-arrow"/></svg>
+                </button>
+            </div>
         </form>
-    </section>
-    <p class="pharmacy-disclaimer">Jika membutuhkan obat resep, silakan konsultasikan dengan tenaga kesehatan dan ikuti resep resmi.</p>
+
+        <p style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);font-size:12px;color:var(--slate-500);display:flex;gap:8px;align-items:flex-start">
+            <svg style="width:14px;height:14px;flex-shrink:0;margin-top:1px;color:var(--slate-400)"><use href="#ic-shield"/></svg>
+            Jika membutuhkan obat resep, silakan konsultasikan dengan tenaga kesehatan dan ikuti resep resmi dari dokter.
+        </p>
+    </div>
+</div>
+
 @endsection
