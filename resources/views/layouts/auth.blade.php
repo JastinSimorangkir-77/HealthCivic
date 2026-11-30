@@ -55,7 +55,7 @@
                 <em>dalam kendali Anda.</em>
             </h1>
             <p class="auth-story-desc">
-                Kelola kunjungan, pantau permohonan, dan akses layanan farmasi RS Sehat Sentosa — kapan saja, dari mana saja.
+                Kelola kunjungan, pantau permohonan, dan akses layanan farmasi RS Sehat Sentosa, kapan saja, dari mana saja.
             </p>
             <div class="auth-benefits">
                 <div class="auth-benefit">
